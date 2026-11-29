@@ -331,6 +331,7 @@ watch(householdData, (value) => {
 const assetCategoryLabels = [
   { key: 'cash', label: '現金', color: '#8b6848' },
   { key: 'deposit', label: '預貯金', color: '#c6a06a' },
+  { key: 'insurance', label: '保険', color: '#b47caa' },
   { key: 'nisa', label: 'NISA', color: '#78936a' },
   { key: 'taxable', label: '特定口座', color: '#6c8da5' },
   { key: 'bond', label: '債券', color: '#a58a57' },
@@ -671,7 +672,7 @@ function syncResultScroll(source) {
   requestAnimationFrame(() => { syncingResultScroll = false })
 }
 const formatYen = (value) => new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 }).format(value || 0)
-const openingAssetCategoryLabels = { cash: '現金', deposit: '預貯金', nisa: 'NISA', taxable: '課税口座・一般口座', bond: '債券', other: 'その他' }
+const openingAssetCategoryLabels = { cash: '現金', deposit: '預貯金', insurance: '保険', nisa: 'NISA', taxable: '課税口座・一般口座', bond: '債券', other: 'その他' }
 function formatAnnualAssetBreakdown(categories = {}) {
   const rows = Object.entries(categories || {})
     .filter(([, amount]) => Number(amount || 0) !== 0)
@@ -2179,10 +2180,10 @@ initializeSavedPlanLibrary(householdData.value)
             <div><span>自動バックアップ</span><strong>日次・直近7日分</strong></div>
             <div><span>クラウド連携</span><strong>{{ cloudAutoSyncEnabled ? '自動送信ON' : '手動' }}</strong></div>
             <div><span>試算方式</span><strong>月次計算・年次集計</strong></div>
-            <div><span>アプリバージョン</span><strong>V1.14.2</strong></div>
+            <div><span>アプリバージョン</span><strong>V1.15.0</strong></div>
           </div>
           <p class="helper-note">入力データはIndexedDBへ自動保存し、保存日時を記録します。データを変更した日の最初の保存時に日次バックアップを作成し、直近7日分を保持します。自動クラウド同期はローカルからクラウドへの送信に対応します。複数端末間の自動ダウンロード・自動競合解決は未実装です。</p>
-          <section class="content-card notice-card release-history"><div class="section-heading"><div><p class="eyebrow">RELEASE HISTORY & ROADMAP</p><h3>改修履歴・予定</h3></div></div><ul><li><strong>V1.14.2・修正</strong> — 将来イベントの資産購入で定期預金・貯蓄保険を新規登録できるようにし、満期条件・受取口座・解約条件・積立保険料を設定可能にしました。</li><li><strong>V1.9.1・修正</strong> — 定期預金・貯蓄保険の現在残高入力を削除し、契約開始日から評価額を算出。購入元/購入先の資産区分と満期受取口座を設定できます。</li><li><strong>V1.9.0・実装</strong> — 定期預金・貯蓄保険の資産モデル。契約日・元本・満期日・満期受取額または年率・単利/複利・複利頻度・途中解約条件、一時払/積立払を登録できます。</li><li><strong>V1.8.18・実装</strong> — 人物ごとの計算終了年齢と世帯終了条件。年齢欄は上限を超えると空白表示。</li><li><strong>V1.10.0・実装</strong> — 定期預金・貯蓄保険の満期自動振替、受取口座への入金、契約満期イベント連携。</li><li><strong>V1.11.3・修正</strong> — 現金・預貯金ごとに「自動補充・不足精算に使用する」を設定できます。チェックを外した口座は自動補充と未解消不足の精算から除外します。</li><li><strong>V1.11.2・修正</strong> — 年間収支だけで返済額を判定する不具合を修正。未解消不足を現金→預貯金→換金可能な投資資産から実際に充当し、資産残高と不足額を整合させます。</li><li><strong>V1.11.1・修正（旧）</strong> — 年間収支の黒字を使って不足を返済する処理を追加しましたが、資産残高との精算が不十分でした。</li><li><strong>V1.11.0・実装</strong> — 資金不足時は現金→預貯金→換金可能な投資資産の順に補充。契約資産は途中解約可否・ロック期間・返戻金を確認し、満期月の二重使用を防ぎます。</li><li><strong>V1.12.1・修正</strong> — 比較のマイナス値を赤字表示。金融資産推移のツールチップに世帯全員の年齢を表示し、比較表は年と金額のみ。</li><li><strong>V1.12.0・実装</strong> — 比較表示は金融資産から未解消現金不足を差し引き、資産不足を負数として表示します。通常の試算残高は変更しません。</li><li><strong>V1.12.4・修正</strong> — V1.12.3で発生したApp.vueのscript構文エラーを修正。</li><li><strong>V1.12.3・修正</strong> — 保存プラン比較の「年次・金融資産推移」に、基準プランの世帯全員の年齢を再表示。</li><li><strong>V1.12.2・修正</strong> — 0円の太い基準線を保存プラン比較・シナリオ比較のグラフに設定。年間収支グラフには適用しません。</li><li><strong>V1.14.1・修正</strong> — 金融資産・負債、NISA資産、収入・支出・年間収支の3グラフを1つの統合グラフに集約。年次シミュレーション一覧との横スクロール連動は維持。</li><li><strong>V1.14.0・改修</strong> — 詳細結果のグラフと年次シミュレーション一覧の横スクロール連動。</li><li><strong>V1.13.1・改修</strong> — 保存先をIndexedDBのみ／JSON／Excel／GAS経由のスプレッドシートから選択。変更時の自動保存、保存バージョン表示（V999→V001）、起動時の最新バックアップ確認・反映を追加。</li><li><strong>V1.13.0・旧実装</strong> — バックアップ履歴・手動バックアップ・日次自動バックアップを実装。V1.13.1で保存方式を再設計。</li><li><strong>V1.14.0・予定</strong> — 詳細結果の3つのグラフを統合。</li></ul><p class="helper-note">機能改修は2つ目の数字を上げ、修正・やり直しは3つ目の数字を上げます。</p></section>
+          <section class="content-card notice-card release-history"><div class="section-heading"><div><p class="eyebrow">RELEASE HISTORY & ROADMAP</p><h3>改修履歴・予定</h3></div></div><ul><li><strong>V1.15.0・改修</strong> — 貯蓄保険を預貯金から独立した資産区分として集計し、資産構成グラフと年初資産内訳に専用色で表示。</li><li><strong>V1.14.2・修正</strong> — 将来イベントの資産購入で定期預金・貯蓄保険を新規登録できるようにし、満期条件・受取口座・解約条件・積立保険料を設定可能にしました。</li><li><strong>V1.9.1・修正</strong> — 定期預金・貯蓄保険の現在残高入力を削除し、契約開始日から評価額を算出。購入元/購入先の資産区分と満期受取口座を設定できます。</li><li><strong>V1.9.0・実装</strong> — 定期預金・貯蓄保険の資産モデル。契約日・元本・満期日・満期受取額または年率・単利/複利・複利頻度・途中解約条件、一時払/積立払を登録できます。</li><li><strong>V1.8.18・実装</strong> — 人物ごとの計算終了年齢と世帯終了条件。年齢欄は上限を超えると空白表示。</li><li><strong>V1.10.0・実装</strong> — 定期預金・貯蓄保険の満期自動振替、受取口座への入金、契約満期イベント連携。</li><li><strong>V1.11.3・修正</strong> — 現金・預貯金ごとに「自動補充・不足精算に使用する」を設定できます。チェックを外した口座は自動補充と未解消不足の精算から除外します。</li><li><strong>V1.11.2・修正</strong> — 年間収支だけで返済額を判定する不具合を修正。未解消不足を現金→預貯金→換金可能な投資資産から実際に充当し、資産残高と不足額を整合させます。</li><li><strong>V1.11.1・修正（旧）</strong> — 年間収支の黒字を使って不足を返済する処理を追加しましたが、資産残高との精算が不十分でした。</li><li><strong>V1.11.0・実装</strong> — 資金不足時は現金→預貯金→換金可能な投資資産の順に補充。契約資産は途中解約可否・ロック期間・返戻金を確認し、満期月の二重使用を防ぎます。</li><li><strong>V1.12.1・修正</strong> — 比較のマイナス値を赤字表示。金融資産推移のツールチップに世帯全員の年齢を表示し、比較表は年と金額のみ。</li><li><strong>V1.12.0・実装</strong> — 比較表示は金融資産から未解消現金不足を差し引き、資産不足を負数として表示します。通常の試算残高は変更しません。</li><li><strong>V1.12.4・修正</strong> — V1.12.3で発生したApp.vueのscript構文エラーを修正。</li><li><strong>V1.12.3・修正</strong> — 保存プラン比較の「年次・金融資産推移」に、基準プランの世帯全員の年齢を再表示。</li><li><strong>V1.12.2・修正</strong> — 0円の太い基準線を保存プラン比較・シナリオ比較のグラフに設定。年間収支グラフには適用しません。</li><li><strong>V1.14.1・修正</strong> — 金融資産・負債、NISA資産、収入・支出・年間収支の3グラフを1つの統合グラフに集約。年次シミュレーション一覧との横スクロール連動は維持。</li><li><strong>V1.14.0・改修</strong> — 詳細結果のグラフと年次シミュレーション一覧の横スクロール連動。</li><li><strong>V1.13.1・改修</strong> — 保存先をIndexedDBのみ／JSON／Excel／GAS経由のスプレッドシートから選択。変更時の自動保存、保存バージョン表示（V999→V001）、起動時の最新バックアップ確認・反映を追加。</li><li><strong>V1.13.0・旧実装</strong> — バックアップ履歴・手動バックアップ・日次自動バックアップを実装。V1.13.1で保存方式を再設計。</li><li><strong>V1.14.0・予定</strong> — 詳細結果の3つのグラフを統合。</li></ul><p class="helper-note">機能改修は2つ目の数字を上げ、修正・やり直しは3つ目の数字を上げます。</p></section>
           <button class="secondary-button" @click="settingsSection = 'data'">データ管理を開く</button>
         </section>
       </template>

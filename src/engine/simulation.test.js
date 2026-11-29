@@ -421,8 +421,9 @@ test('イベントで登録した積立払の貯蓄保険は保険料を引き�
   }]
   const result = runSimulation(input)
   assert.equal(result.annualResults[0].assetCategories.cash, 880000)
-  assert.ok(result.annualResults[0].assetCategories.deposit >= 120000)
-  assert.equal(result.annualResults[1].assetCategories.deposit, 0)
+  assert.equal(result.annualResults[0].assetCategories.deposit, 0)
+  assert.ok(result.annualResults[0].assetCategories.insurance >= 120000)
+  assert.equal(result.annualResults[1].assetCategories.insurance, 0)
   assert.equal(result.annualResults[1].assetCategories.cash, 1010000)
 })
 
