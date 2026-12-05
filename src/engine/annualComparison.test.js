@@ -31,8 +31,8 @@ test('annual table age uses default cutoff and keeps unknown ages as dash', () =
   assert.equal(formatAnnualTableAge(null, 100), '—')
 })
 
-test('annual age display cutoff uses the lower person or household limit', () => {
-  assert.equal(getAnnualAgeDisplayCutoff(110, 100), 100)
-  assert.equal(getAnnualAgeDisplayCutoff(100, 110), 100)
-  assert.equal(getAnnualAgeDisplayCutoff(100, 100), 100)
+test('annual age display cutoff uses only the person end age', () => {
+  assert.equal(getAnnualAgeDisplayCutoff(110), 110)
+  assert.equal(getAnnualAgeDisplayCutoff(100), 100)
+  assert.equal(getAnnualAgeDisplayCutoff(undefined), 100)
 })

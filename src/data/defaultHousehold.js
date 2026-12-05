@@ -5,7 +5,7 @@ export const defaultHousehold = {
     householdName: 'サンプル世帯',
     currency: 'JPY',
     startDate: '2026-01-01',
-    endAge: 100,
+    endAge: 40,
   },
   persons: [
     {

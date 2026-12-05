@@ -132,14 +132,13 @@ export function runSimulation(input) {
   const startDate = parseDate(input.household?.startDate)
   if (!startDate) throw new Error('世帯の startDate を YYYY-MM-DD 形式で指定してください。')
 
-  // 世帯の終了年齢を最優先する。conditions.calculationEndAge は旧データ互換用。
-  const endAge = Number(input.household?.endAge ?? input.conditions?.calculationEndAge ?? 100)
-  const referencePerson = input.persons?.[0]
-  const firstYearEndAge = referencePerson
-    ? getAge(referencePerson.birthDate, new Date(startDate.getFullYear(), 11, 31))
-    : 0
-  const yearsToRun = Math.max(1, endAge - (firstYearEndAge ?? 0) + 1)
-  const totalMonths = yearsToRun * 12
+  // 世帯の計算期間は、計算開始年から何年間試算するかを表す。
+  // 人物ごとの終了年齢は別途判定し、世帯に残る人物がいなくなれば途中終了する。
+  const calculationYears = Math.max(
+    1,
+    Math.floor(Number(input.household?.endAge ?? 40)) || 1,
+  )
+  const totalMonths = calculationYears * 12
 
   let cashAssets = (input.assets || [])
     .filter((asset) => asset.assetType === 'cash' || asset.assetType === 'deposit')

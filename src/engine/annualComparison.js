@@ -12,13 +12,10 @@ export function getYearOverYearAssetChange(annualResults, index) {
   return { amount, rate }
 }
 
-/** Resolve the display cutoff from the person's and household's configured limits. */
-export function getAnnualAgeDisplayCutoff(personCutoff, householdCutoff) {
+/** Resolve the display cutoff from the person's configured end age only. */
+export function getAnnualAgeDisplayCutoff(personCutoff) {
   const personLimit = Number(personCutoff ?? 100)
-  const householdLimit = Number(householdCutoff ?? 100)
-  const validPersonLimit = Number.isFinite(personLimit) ? personLimit : 100
-  const validHouseholdLimit = Number.isFinite(householdLimit) ? householdLimit : 100
-  return Math.min(validPersonLimit, validHouseholdLimit)
+  return Number.isFinite(personLimit) ? personLimit : 100
 }
 
 /** Display a person's age only through the effective configured cutoff. */

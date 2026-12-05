@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { runSimulation } from './simulation.js'
 
 const baseInput = {
-  household: { startDate: '2026-01-01', endAge: 27 },
+  household: { startDate: '2026-01-01', endAge: 2 },
   persons: [{ personId: 'p1', name: '本人', birthDate: '2000-01-01' }],
   incomeRecords: [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31' }],
   expenseRecords: [{ amount: 50000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0 }],
@@ -12,10 +12,10 @@ const baseInput = {
   conditions: { calculationEndAge: 27, defaultInflationRate: 0 },
 }
 
-test('世帯終了年齢120歳まで、最後の人物が終了年齢に達するまで計算を継続する', () => {
+test('世帯の計算期間内でも、全員が人物別終了年齢に達した時点で計算を終了する', () => {
   const input = structuredClone(baseInput)
   input.household.endAge = 120
-  // 旧データの全体終了年齢が100歳でも、世帯設定の120歳を優先する。
+  // 世帯の計算期間は120年だが、全員が人物別終了年齢に達したら先に終了する。
   input.conditions.calculationEndAge = 100
   input.persons = [
     { personId: 'p1', name: 'ダンナ', birthDate: '1926-01-01', calculationEndAge: 100 },
@@ -29,6 +29,23 @@ test('世帯終了年齢120歳まで、最後の人物が終了年齢に達す�
   assert.equal(result.annualResults.length, 11)
   assert.equal(result.annualResults.at(-1).year, 2036)
   assert.deepEqual(result.annualResults.at(-1).ages.map((person) => person.age), [110, 105])
+})
+
+test('世帯の計算期間40年は開始年から40年間を計算する', () => {
+  const input = structuredClone(baseInput)
+  input.household.startDate = '2026-01-01'
+  input.household.endAge = 40
+  input.persons = [
+    { personId: 'p1', name: '本人', birthDate: '1980-04-01', calculationEndAge: 120 },
+  ]
+  input.incomeRecords = []
+  input.expenseRecords = []
+  input.assets = [{ assetId: 'cash-1', assetType: 'cash', balance: 1000000, annualReturn: 0 }]
+
+  const result = runSimulation(input)
+  assert.equal(result.annualResults.length, 40)
+  assert.equal(result.annualResults[0].year, 2026)
+  assert.equal(result.annualResults.at(-1).year, 2065)
 })
 
 test('年次収支と金融資産残高を返す', () => {
@@ -364,7 +381,7 @@ test('個別増加率が未設定の収入には標準の収入増加率を適�
 test('個別運用利回りが未設定の投資資産には標準運用利回りを適用する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
-  input.household.endAge = 26
+  input.household.endAge = 1
   input.conditions.defaultInvestmentReturn = 0.12
   input.incomeRecords = []
   input.expenseRecords = []
@@ -382,7 +399,7 @@ test('個別運用利回りが未設定の投資資産には標準運用利回�
 test('個別に0%を指定した収入・投資資産は標準率より個別設定を優先する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
-  input.household.endAge = 26
+  input.household.endAge = 1
   input.conditions.defaultIncomeGrowthRate = 0.1
   input.conditions.defaultInvestmentReturn = 0.12
   input.incomeRecords = [{
