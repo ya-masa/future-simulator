@@ -75,11 +75,10 @@ function sumBalances(assets) {
 }
 
 function summarizeAssetCategories(cashAssets, investmentAssets) {
-  const totals = { cash: 0, deposit: 0, insurance: 0, nisa: 0, taxable: 0, bond: 0, other: 0 }
+  const totals = { cash: 0, deposit: 0, nisa: 0, taxable: 0, bond: 0, other: 0 }
   for (const asset of [...cashAssets, ...investmentAssets]) {
     let key = 'other'
     if (asset.assetType === 'cash') key = 'cash'
-    else if (asset.assetType === 'savingsInsurance') key = 'insurance'
     else if (isContractAsset(asset) && asset.purchaseDestinationAssetCategory) key = asset.purchaseDestinationAssetCategory === 'investment' ? (asset.taxCategory === 'nisa' ? 'nisa' : 'taxable') : asset.purchaseDestinationAssetCategory
     else if (['deposit', 'termDeposit', 'savingsInsurance'].includes(asset.assetType)) key = 'deposit'
     else if (asset.assetType === 'bond') key = 'bond'
@@ -105,12 +104,11 @@ function snapshotAssetDetails(cashAssets, investmentAssets) {
 }
 
 function summarizeOpeningAssetDetails(details = []) {
-  const totals = { cash: 0, deposit: 0, insurance: 0, nisa: 0, taxable: 0, bond: 0, other: 0 }
+  const totals = { cash: 0, deposit: 0, nisa: 0, taxable: 0, bond: 0, other: 0 }
   for (const asset of details) {
     let key = 'other'
     if (asset.assetType === 'cash') key = 'cash'
-    else if (asset.assetType === 'savingsInsurance') key = 'insurance'
-    else if (asset.assetType === 'termDeposit' && asset.purchaseDestinationAssetCategory) key = asset.purchaseDestinationAssetCategory === 'investment' ? (asset.taxCategory === 'nisa' ? 'nisa' : 'taxable') : asset.purchaseDestinationAssetCategory
+    else if (['termDeposit', 'savingsInsurance'].includes(asset.assetType) && asset.purchaseDestinationAssetCategory) key = asset.purchaseDestinationAssetCategory === 'investment' ? (asset.taxCategory === 'nisa' ? 'nisa' : 'taxable') : asset.purchaseDestinationAssetCategory
     else if (['deposit', 'termDeposit', 'savingsInsurance'].includes(asset.assetType)) key = 'deposit'
     else if (asset.assetType === 'bond') key = 'bond'
     else if (asset.taxCategory === 'nisa') key = 'nisa'
@@ -134,7 +132,8 @@ export function runSimulation(input) {
   const startDate = parseDate(input.household?.startDate)
   if (!startDate) throw new Error('世帯の startDate を YYYY-MM-DD 形式で指定してください。')
 
-  const endAge = Number(input.conditions?.calculationEndAge ?? input.household?.endAge ?? 100)
+  // 世帯の終了年齢を最優先する。conditions.calculationEndAge は旧データ互換用。
+  const endAge = Number(input.household?.endAge ?? input.conditions?.calculationEndAge ?? 100)
   const referencePerson = input.persons?.[0]
   const firstYearEndAge = referencePerson
     ? getAge(referencePerson.birthDate, new Date(startDate.getFullYear(), 11, 31))
@@ -777,7 +776,7 @@ function buildAnnualResult({ year, input, income, salaryIncome = 0, bonusIncome 
     cashShortfallOutstanding: round(cashShortfallOutstanding),
     openingFinancialAssets: round(openingAssets),
     closingFinancialAssets: round(closingAssets),
-    assetCategories: assetCategories || { cash: 0, deposit: 0, insurance: 0, nisa: 0, taxable: 0, bond: 0, other: 0 },
+    assetCategories: assetCategories || { cash: 0, deposit: 0, nisa: 0, taxable: 0, bond: 0, other: 0 },
     openingAssetCategories: openingAssetCategories || summarizeOpeningAssetDetails(openingAssetDetails),
     openingAssetDetails: openingAssetDetails.map((asset) => ({ ...asset })),
     openingLiabilities: round(openingLiabilities),

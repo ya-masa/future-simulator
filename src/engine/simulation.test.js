@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { runSimulation } from './simulation.js'
 
 const baseInput = {
-  household: { startDate: '2026-01-01', endAge: 30 },
+  household: { startDate: '2026-01-01', endAge: 27 },
   persons: [{ personId: 'p1', name: '本人', birthDate: '2000-01-01' }],
   incomeRecords: [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31' }],
   expenseRecords: [{ amount: 50000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0 }],
@@ -11,6 +11,25 @@ const baseInput = {
   futureEvents: [],
   conditions: { calculationEndAge: 27, defaultInflationRate: 0 },
 }
+
+test('世帯終了年齢120歳まで、最後の人物が終了年齢に達するまで計算を継続する', () => {
+  const input = structuredClone(baseInput)
+  input.household.endAge = 120
+  // 旧データの全体終了年齢が100歳でも、世帯設定の120歳を優先する。
+  input.conditions.calculationEndAge = 100
+  input.persons = [
+    { personId: 'p1', name: 'ダンナ', birthDate: '1926-01-01', calculationEndAge: 100 },
+    { personId: 'p2', name: '本人', birthDate: '1931-01-01', calculationEndAge: 105 },
+  ]
+  input.incomeRecords = []
+  input.expenseRecords = []
+  input.assets = [{ assetId: 'cash-1', assetType: 'cash', balance: 1000000, annualReturn: 0 }]
+
+  const result = runSimulation(input)
+  assert.equal(result.annualResults.length, 11)
+  assert.equal(result.annualResults.at(-1).year, 2036)
+  assert.deepEqual(result.annualResults.at(-1).ages.map((person) => person.age), [110, 105])
+})
 
 test('年次収支と金融資産残高を返す', () => {
   const result = runSimulation(baseInput)
@@ -103,6 +122,7 @@ test('年金見込額は受給開始年齢以降に月割りで収入計上す�
   const input = structuredClone(baseInput)
   input.household.startDate = '2026-01-01'
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.incomeRecords = []
   input.expenseRecords = []
   input.persons[0].birthDate = '2001-01-01'
@@ -133,6 +153,7 @@ test('給与・賞与は人物の退職年齢に到達した月から停止す�
   const input = structuredClone(baseInput)
   input.household.startDate = '2026-01-01'
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.persons[0].birthDate = '2000-06-15'
   input.persons[0].retirementAge = 26
   input.incomeRecords = [{
@@ -199,6 +220,7 @@ test('税・社会保険の概算率が未設定なら控除は0円', () => {
 test('現金が最低確保額を下回ると投資資産を自動取り崩しする', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0 }]
   input.assets = [
@@ -216,6 +238,7 @@ test('現金が最低確保額を下回ると投資資産を自動取り崩し�
 test('取り崩し優先順位の数値が小さい資産から売却する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-01-31', annualInflationRate: 0 }]
   input.assets = [
@@ -233,6 +256,7 @@ test('取り崩し優先順位の数値が小さい資産から売却する', ()
 test('自動取り崩しを無効にすると投資資産を売却せず現金不足を記録する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0 }]
   input.assets = [
@@ -249,6 +273,7 @@ test('自動取り崩しを無効にすると投資資産を売却せず現金�
 test('積立設定がなくても想定年率による評価額変動を運用益として計上する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = []
   input.assets = [
@@ -264,6 +289,7 @@ test('積立設定がなくても想定年率による評価額変動を運用�
 test('積立投資は最低確保額を超える余裕資金の範囲内に制限する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31' }]
   input.expenseRecords = [{ amount: 95000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0 }]
   input.assets = [
@@ -282,6 +308,7 @@ test('積立投資は最低確保額を超える余裕資金の範囲内に制�
 test('税・社会保険の年度別概算率は適用開始年から反映される', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.incomeRecords = [{
     incomeId: 'salary-year-rate', personId: 'p1', category: 'salary', amount: 100000,
     frequency: 'monthly', startDate: '2026-01-01', endDate: '2027-12-31', annualGrowthRate: 0,
@@ -316,6 +343,7 @@ test('独立した年金レコードを収入・年金集計・税計算へ反�
 test('個別増加率が未設定の収入には標準の収入増加率を適用する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.conditions.defaultIncomeGrowthRate = 0.1
   input.incomeRecords = [{
     incomeId: 'income-default-growth',
@@ -336,6 +364,7 @@ test('個別増加率が未設定の収入には標準の収入増加率を適�
 test('個別運用利回りが未設定の投資資産には標準運用利回りを適用する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.conditions.defaultInvestmentReturn = 0.12
   input.incomeRecords = []
   input.expenseRecords = []
@@ -353,6 +382,7 @@ test('個別運用利回りが未設定の投資資産には標準運用利回�
 test('個別に0%を指定した収入・投資資産は標準率より個別設定を優先する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.conditions.defaultIncomeGrowthRate = 0.1
   input.conditions.defaultInvestmentReturn = 0.12
   input.incomeRecords = [{
@@ -374,6 +404,7 @@ test('将来購入イベントは購入元から資金を移し、NISA資産区�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [{ assetId: 'cash-1', assetType: 'cash', name: '現金', balance: 1000000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'buy-nisa', type: 'assetPurchase', eventDate: '2026-04-01',
@@ -392,6 +423,7 @@ test('イベントで購入した定期預金は満期受取額を受取口座�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [{ assetId: 'cash-td', assetType: 'cash', name: '現金', balance: 1000000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'event-term-deposit', type: 'assetPurchase', eventDate: '2026-01-01',
@@ -411,6 +443,7 @@ test('イベントで登録した積立払の貯蓄保険は保険料を引き�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [{ assetId: 'cash-insurance', assetType: 'cash', name: '現金', balance: 1000000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'event-savings-insurance', type: 'assetPurchase', eventDate: '2026-01-01',
@@ -421,9 +454,8 @@ test('イベントで登録した積立払の貯蓄保険は保険料を引き�
   }]
   const result = runSimulation(input)
   assert.equal(result.annualResults[0].assetCategories.cash, 880000)
-  assert.equal(result.annualResults[0].assetCategories.deposit, 0)
-  assert.ok(result.annualResults[0].assetCategories.insurance >= 120000)
-  assert.equal(result.annualResults[1].assetCategories.insurance, 0)
+  assert.ok(result.annualResults[0].assetCategories.deposit >= 120000)
+  assert.equal(result.annualResults[1].assetCategories.deposit, 0)
   assert.equal(result.annualResults[1].assetCategories.cash, 1010000)
 })
 
@@ -432,6 +464,7 @@ test('将来購入した債券の利息を現金に加え、満期に元本を�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [{ assetId: 'cash-1', assetType: 'cash', name: '現金', balance: 1000000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'buy-bond', type: 'assetPurchase', eventDate: '2026-01-01',
@@ -448,6 +481,7 @@ test('将来購入した債券の利息を現金に加え、満期に元本を�
 test('収入は指定した資産区分へ入金し、支出は指定区分から引き落とす', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = [{ incomeId: 'income-deposit', category: 'salary', amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualGrowthRate: 0, cashflowAssetType: 'deposit' }]
   input.expenseRecords = [{ expenseId: 'expense-cash', amount: 20000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0, cashflowAssetType: 'cash' }]
   input.assets = [
@@ -464,6 +498,7 @@ test('収入は指定した資産区分へ入金し、支出は指定区分か�
 test('預貯金区分を選んだ支出は預貯金残高から差し引く', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = [{ expenseId: 'expense-deposit', amount: 10000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2026-12-31', annualInflationRate: 0, cashflowAssetType: 'deposit' }]
   input.assets = [
@@ -479,6 +514,7 @@ test('預貯金区分を選んだ支出は預貯金残高から差し引く', ()
 test('現金不足累計は各月に新たに増えた不足額を合算し、既存不足を重複計上しない', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.incomeRecords = []
   input.expenseRecords = [{ amount: 100000, frequency: 'monthly', startDate: '2026-01-01', endDate: '2027-12-31', annualInflationRate: 0 }]
   input.assets = [{ assetId: 'cash-1', assetType: 'cash', balance: 0, annualReturn: 0 }]
@@ -576,6 +612,7 @@ test('旧収入・支出レコードを試算から除外する設定が機能�
 test('V1.8.0の資産区分イベントは該当資産へ反映する', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = []
   input.assets = [
@@ -597,6 +634,7 @@ test('NISA購入イベントはつみたて投資枠と成長投資枠を区別�
   const makeInput = (nisaType) => {
     const input = structuredClone(baseInput)
     input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
     input.incomeRecords = []
     input.expenseRecords = []
     input.assets = [{ assetId: 'deposit-nisa-funding', assetType: 'deposit', name: '預金', balance: 300000, annualReturn: 0 }]
@@ -621,6 +659,7 @@ test('NISA購入イベントはつみたて投資枠と成長投資枠を区別�
 test('将来購入イベントで作成した個別資産を後続の売却イベントから指定できる', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.incomeRecords = []
   input.expenseRecords = []
   input.assets = [{ assetId: 'funding-deposit', assetType: 'deposit', name: '購入資金', balance: 250000, annualReturn: 0 }]
@@ -671,6 +710,7 @@ test('年初金融資産の区分別・個別資産別内訳を返す', () => {
 test('前年中の将来購入資産を翌年の年初個別資産内訳に含める', () => {
   const input = structuredClone(baseInput)
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.incomeRecords = []
   input.expenseRecords = []
   input.assets = [{ assetId: 'cash-start', assetType: 'cash', name: '購入資金', balance: 200000, annualReturn: 0 }]
@@ -686,6 +726,7 @@ test('V1.8.6 債券購入イベントは購入額・額面・利息入力設定�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.assets = [{ assetId: 'cash-bond', assetType: 'cash', name: '現金', balance: 500000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'bond-details', type: 'bondPurchase', eventDate: '2026-06-01',
@@ -705,6 +746,7 @@ test('V1.8.7 債券利息は初回受取日から年2回、額面金額を基準
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [{ assetId: 'cash-coupon', assetType: 'cash', name: '現金', balance: 500000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'bond-coupon', type: 'bondPurchase', eventDate: '2026-01-01',
@@ -724,6 +766,7 @@ test('V1.8.7 年間利息額入力は受取回数で按分し、税引後設定�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.assets = [{ assetId: 'cash-net', assetType: 'cash', name: '現金', balance: 500000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'bond-net', type: 'bondPurchase', eventDate: '2026-01-01',
@@ -743,6 +786,7 @@ test('V1.8.7 初回利息受取日が未入力なら購入日から受取頻度�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 26
+  input.household.endAge = 26
   input.assets = [{ assetId: 'cash-default-coupon', assetType: 'cash', name: '現金', balance: 500000, annualReturn: 0 }]
   input.futureEvents = [{
     eventId: 'bond-default-coupon', type: 'bondPurchase', eventDate: '2026-01-31',
@@ -762,6 +806,7 @@ test('V1.8.8 満期日に債券の額面元本を指定した預貯金へ自動�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [
     { assetId: 'cash-188', assetType: 'cash', name: '現金', balance: 100000, annualReturn: 0 },
     { assetId: 'deposit-188', assetType: 'deposit', name: '償還受取口座', balance: 200000, annualReturn: 0 },
@@ -779,6 +824,7 @@ test('V1.8.8 債券購入イベントの満期償還先設定を購入資産へ�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [
     { assetId: 'cash-buy188', assetType: 'cash', name: '現金', balance: 500000, annualReturn: 0 },
     { assetId: 'deposit-buy188', assetType: 'deposit', name: '預貯金', balance: 0, annualReturn: 0 },
@@ -799,6 +845,7 @@ test('V1.8.8 手動満期イベントがある場合は自動償還と重複し�
   input.incomeRecords = []
   input.expenseRecords = []
   input.conditions.calculationEndAge = 27
+  input.household.endAge = 27
   input.assets = [
     { assetId: 'cash-manual188', assetType: 'cash', name: '現金', balance: 0, annualReturn: 0 },
     { assetId: 'bond-manual188', assetType: 'bond', name: '債券', balance: 100000, faceAmount: 100000, purchaseDate: '2026-01-01', maturityDate: '2027-06-01', couponRate: 0 },
@@ -853,6 +900,7 @@ test('人物ごとの計算終了年齢で一人の収入だけ停止し、他�
   const input = structuredClone(baseInput)
   input.household.endAge = 35
   input.conditions.calculationEndAge = 35
+  input.household.endAge = 35
   input.persons = [
     { personId: 'p1', name: '人物1', birthDate: '2000-01-01', calculationEndAge: 27 },
     { personId: 'p2', name: '人物2', birthDate: '2005-01-01', calculationEndAge: 30 },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { applyScenario, defaultScenarios, runScenarioComparisons } from './scenarios.js'
 
 const sample = {
-  household: { startDate: '2026-01-01', endAge: 30 },
+  household: { startDate: '2026-01-01', endAge: 27 },
   persons: [{ personId: 'p1', birthDate: '2000-01-01', pensionAnnualGrowthRate: 0 }],
   incomeRecords: [{ category: 'salary', amount: 100000, frequency: 'monthly', startDate: '2026-01-01', annualGrowthRate: 0 }],
   expenseRecords: [{ amount: 50000, frequency: 'monthly', startDate: '2026-01-01', annualInflationRate: 0.01 }],
